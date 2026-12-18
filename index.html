@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>歴史人物クイズ</title>
+<meta name="claude:search" content="小学校の社会科で習う歴史上の人物42人について、何をした人かを4択で答えるクイズ。時代ごとに絞り込め、人物から業績、業績から人物の2方向で出題。答えるたびに解説が出る。">
+<style>
+:root{--bg:#f7f3ea;--card:#fff;--tx:#2a2118;--sub:#6b5d4d;--pri:#9c4a1a;--ok:#2f855a;--okbg:#e6f6ec;--ng:#c53030;--ngbg:#fdeaea;--bd:#e0d6c3;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1612;--card:#251f19;--tx:#f0e8dc;--sub:#b5a690;--pri:#e8a070;--ok:#68d391;--okbg:#17352a;--ng:#fc8181;--ngbg:#3a1c1c;--bd:#40372d}}
+:root[data-theme="dark"]{--bg:#1a1612;--card:#251f19;--tx:#f0e8dc;--sub:#b5a690;--pri:#e8a070;--ok:#68d391;--okbg:#17352a;--ng:#fc8181;--ngbg:#3a1c1c;--bd:#40372d}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font-family:"Hiragino Sans","Yu Gothic",Meiryo,sans-serif;line-height:1.7}
+main{max-width:600px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;text-align:center;margin:8px 0}
+.lead{text-align:center;color:var(--sub);margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px;margin-bottom:12px}
+button{font:inherit;color:inherit;cursor:pointer}
+h3{margin:12px 0 6px;font-size:1rem;color:var(--sub)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt{background:var(--card);border:2px solid var(--bd);border-radius:12px;padding:10px 6px;font-weight:700}
+.opt.on{border-color:var(--pri);background:var(--pri);color:#fff}
+.opt small{display:block;font-weight:400;opacity:.8}
+.go,.next,.again{display:block;width:100%;margin-top:14px;background:var(--pri);color:#fff;border:0;border-radius:12px;padding:12px;font-weight:700;font-size:1.1rem}
+.ghost{background:transparent;color:var(--pri);border:2px solid var(--pri)}
+.top{display:flex;justify-content:space-between;color:var(--sub);font-size:.95rem;margin-bottom:6px}
+.bar{height:8px;background:var(--bd);border-radius:4px;overflow:hidden;margin-bottom:12px}
+.bar i{display:block;height:100%;background:var(--pri);width:0}
+.who{font-size:2.2rem;font-weight:800;text-align:center;line-height:1.8}
+.deed{font-size:1.15rem;font-weight:700;text-align:center;padding:6px 4px}
+rt{font-size:.45em;font-weight:400}
+.q{text-align:center;font-weight:700;margin:6px 0 10px;color:var(--sub)}
+.ch{display:grid;gap:8px}
+.ch button{background:var(--card);border:2px solid var(--bd);border-radius:12px;padding:12px;font-size:1rem;font-weight:700;text-align:left}
+.ch.nm button{text-align:center;font-size:1.2rem}
+.ch button:not(:disabled):hover{border-color:var(--pri)}
+.ch button.ok{background:var(--okbg);border-color:var(--ok)}
+.ch button.ng{background:var(--ngbg);border-color:var(--ng)}
+.ch button:disabled{cursor:default}
+.fb{margin-top:12px;border-radius:12px;padding:12px}
+.fb.ok{background:var(--okbg)}.fb.ng{background:var(--ngbg)}
+.fb h2{margin:0 0 4px;font-size:1.15rem}
+.fb.ok h2{color:var(--ok)}.fb.ng h2{color:var(--ng)}
+.fb p{margin:3px 0}
+.score{font-size:2.2rem;text-align:center;font-weight:800;margin:0}
+.msg{text-align:center;margin:0 0 8px}
+.miss{border-top:1px solid var(--bd);padding:8px 0}
+.miss small{color:var(--sub);display:block}
+.hide{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>📜 歴史人物クイズ</h1>
+<section id="home">
+  <p class="lead">歴史の人物は、何をした人かな？<br>10問ランダム。答えるたびに解説つき！</p>
+  <div class="card">
+    <h3>時代をえらぶ</h3>
+    <div class="row" id="eras"></div>
+    <h3>出題のしかた</h3>
+    <div class="row" id="dirs"></div>
+    <button class="go" id="go">スタート</button>
+  </div>
+</section>
+<section id="play" class="hide">
+  <div class="top"><span id="mname"></span><span id="prog"></span></div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="card">
+    <div id="stem"></div>
+    <p class="q" id="qt"></p>
+    <div class="ch" id="ch"></div>
+    <div id="fb" class="fb hide"></div>
+    <button class="next hide" id="next">つぎへ</button>
+  </div>
+</section>
+<section id="result" class="hide">
+  <div class="card">
+    <p class="score" id="score"></p>
+    <p class="msg" id="rmsg"></p>
+    <div id="misses"></div>
+    <button class="again" id="again">もういちど</button>
+    <button class="again ghost" id="back">えらびなおす</button>
+  </div>
+</section>
+</main>
+<script>
+var E=["弥生〜平安時代","平安末〜室町時代","安土桃山〜江戸時代","幕末〜明治以降"];
+var D=[
+"卑弥呼|ひみこ|0|邪馬台国の女王として、中国の魏に使いを送った|3世紀ごろ（弥生時代）の女王。まじないで国をおさめたといわれます。",
+"聖徳太子|しょうとくたいし|0|冠位十二階や十七条の憲法を定め、天皇中心の政治をめざした|推古天皇の摂政として活やくし、法隆寺も建てました。",
+"小野妹子|おののいもこ|0|遣隋使として中国（隋）にわたり、進んだ政治や文化を学んだ|聖徳太子の命令で、607年に隋へ向かいました。",
+"中大兄皇子|なかのおおえのおうじ|0|蘇我氏をたおして大化の改新を始め、のちに天智天皇になった|645年に政治の大改革を始めました。",
+"中臣鎌足|なかとみのかまたり|0|中大兄皇子を助けて大化の改新をすすめ、藤原の姓をもらった|藤原氏の祖先で、のちの貴族政治につながります。",
+"聖武天皇|しょうむてんのう|0|仏教の力で国を守ろうと、東大寺と大仏をつくらせた|奈良時代の天皇で、各地に国分寺も建てさせました。",
+"行基|ぎょうき|0|各地で橋や道をつくって人々を助け、大仏づくりにも協力した|民衆に仏教を広めたお坊さんです。",
+"鑑真|がんじん|0|何度も失敗しながら中国から日本にわたり、正しい仏教の教えを伝えた|苦労のすえ来日し、唐招提寺を開きました。",
+"藤原道長|ふじわらのみちなが|0|むすめを天皇のきさきにして、政治の力を一族でにぎった|平安時代、藤原氏がもっともさかえた時期の中心人物です。",
+"紫式部|むらさきしきぶ|0|ひらがなを使って、長い物語『源氏物語』を書いた|平安時代に宮廷につかえた女性です。",
+"清少納言|せいしょうなごん|0|宮廷での暮らしや自然を、随筆『枕草子』に書いた|紫式部と同じころ、宮廷につかえた女性です。",
+"平清盛|たいらのきよもり|1|武士として初めて太政大臣になり、兵庫の港を整えて中国と貿易した|平安時代の終わりごろ、平氏の政治を行いました。",
+"源頼朝|みなもとのよりとも|1|平氏をたおし、鎌倉に幕府を開いて征夷大将軍になった|武士による政治が始まりました。",
+"源義経|みなもとのよしつね|1|兄の頼朝の命令で、壇ノ浦の戦いで平氏をほろぼした|のちに頼朝と対立し、東北でなくなりました。",
+"北条時宗|ほうじょうときむね|1|元（モンゴル）が2度せめてきたとき、鎌倉幕府を指揮してしりぞけた|13世紀の執権です。元寇といいます。",
+"足利義満|あしかがよしみつ|1|南北朝を統一し、京都に金閣を建て、明と貿易をした|室町幕府の3代将軍です。",
+"足利義政|あしかがよしまさ|1|京都に銀閣を建て、書院造や茶の湯など、今に続く文化が広まった|室町幕府の8代将軍で、東山文化が生まれました。",
+"雪舟|せっしゅう|1|中国で絵を学び、日本の水墨画を完成させた|室町時代のお坊さんで、画家です。",
+"ザビエル||2|1549年に鹿児島に来て、日本にキリスト教を伝えた|スペイン人の宣教師です。",
+"織田信長|おだのぶなが|2|長篠の戦いで鉄砲を使って勝ち、楽市・楽座で商業をさかんにした|天下統一をめざしましたが、本能寺で自害しました。",
+"豊臣秀吉|とよとみひでよし|2|全国を統一し、検地と刀狩で、身分のしくみを整えた|大阪城を築きました。",
+"徳川家康|とくがわいえやす|2|関ヶ原の戦いに勝ち、江戸に幕府を開いた|約260年続く江戸時代のはじまりです。",
+"徳川家光|とくがわいえみつ|2|参勤交代を制度にし、鎖国の体制を完成させた|江戸幕府の3代将軍です。",
+"近松門左衛門|ちかまつもんざえもん|2|人形浄瑠璃や歌舞伎の脚本を書き、町人の生活をえがいた|江戸時代の町人文化を代表する作家です。",
+"歌川広重|うたがわひろしげ|2|『東海道五十三次』など、旅の風景をえがいた浮世絵師|安藤広重ともよばれます。",
+"本居宣長|もとおりのりなが|2|『古事記伝』を書き、国学を大成した|日本古来の考え方を研究しました。",
+"杉田玄白|すぎたげんぱく|2|オランダ語の医学書を翻訳して、『解体新書』を出した|前野良沢らと協力し、蘭学の発展に力をつくしました。",
+"伊能忠敬|いのうただたか|2|全国を歩いて測量し、正確な日本地図をつくった|50才をすぎてから天文学を学びました。",
+"ペリー||3|黒船で浦賀に来て、日本に開国をせまった|アメリカの使節で、1853年のできごとです。",
+"勝海舟|かつかいしゅう|3|西郷隆盛と話し合い、江戸城を戦わずに明けわたした|幕府側の中心人物で、江戸の町を戦火から守りました。",
+"西郷隆盛|さいごうたかもり|3|薩摩藩の代表として、薩長同盟や明治維新を進めた|のちに西南戦争を起こしました。",
+"大久保利通|おおくぼとしみち|3|明治政府の中心として、富国強兵や殖産興業を進めた|薩摩藩出身で、西郷隆盛の仲間でした。",
+"木戸孝允|きどたかよし|3|長州藩の代表として薩長同盟にかかわり、明治政府で版籍奉還を進めた|西郷、大久保とともに維新の三傑とよばれます。",
+"明治天皇|めいじてんのう|3|五箇条の御誓文を示し、新しい国づくりの方針を定めた|大日本帝国憲法も、明治天皇のときに発布されました。",
+"福沢諭吉|ふくざわゆきち|3|『学問のすゝめ』を書き、慶應義塾をひらいた|学ぶことの大切さを広めました。",
+"大隈重信|おおくましげのぶ|3|立憲改進党をつくり、のちの早稲田大学をひらいた|政党政治と教育に力を入れました。",
+"板垣退助|いたがきたいすけ|3|自由民権運動を進め、自由党をつくった|国会を開いて国民の声を政治に生かすよう求めました。",
+"伊藤博文|いとうひろぶみ|3|ドイツの憲法を学び、大日本帝国憲法をつくり、初代内閣総理大臣になった|1885年に内閣制度ができました。",
+"陸奥宗光|むつむねみつ|3|外務大臣として、イギリスとの条約改正で領事裁判権をなくした|1894年のことです。",
+"東郷平八郎|とうごうへいはちろう|3|日露戦争の日本海海戦で、ロシアのバルチック艦隊をやぶった|連合艦隊の司令長官でした。",
+"小村寿太郎|こむらじゅたろう|3|外務大臣として、条約改正で関税自主権を回復した|1911年のことです。",
+"野口英世|のぐちひでよ|3|黄熱病などの研究で、世界で活やくした細菌学者|貧しい家に生まれ、努力して医学者になりました。"
+].map(function(s){var p=s.split("|");return{n:p[0],y:p[1],e:+p[2],d:p[3],x:p[4]}});
+var $=function(i){return document.getElementById(i)};
+var era=-1,dir=0,qs=[],idx=0,score=0,miss=[];
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function show(id){["home","play","result"].forEach(function(x){$(x).classList.toggle("hide",x!==id)})}
+function nm(p){return p.y?"<ruby>"+p.n+"<rt>"+p.y+"</rt></ruby>":p.n}
+function btns(box,items,get,on){
+  box.innerHTML="";
+  items.forEach(function(it){var b=document.createElement("button");b.className="opt"+(get(it.v)?" on":"");b.innerHTML=it.t;b.onclick=function(){on(it.v)};box.appendChild(b)});
+}
+function home(){
+  var ei=[{v:-1,t:"全ての時代<small>"+D.length+"人</small>"}];
+  E.forEach(function(e,i){ei.push({v:i,t:e+"<small>"+D.filter(function(d){return d.e===i}).length+"人</small>"})});
+  btns($("eras"),ei,function(v){return v===era},function(v){era=v;home()});
+  btns($("dirs"),[{v:0,t:"人物 → したこと"},{v:1,t:"したこと → 人物"}],function(v){return v===dir},function(v){dir=v;home()});
+  show("home");
+}
+$("go").onclick=start;
+function start(){
+  var pool=era<0?D:D.filter(function(d){return d.e===era});
+  qs=shuffle(pool).slice(0,10);idx=0;score=0;miss=[];
+  $("mname").textContent=(era<0?"全ての時代":E[era])+"／"+(dir?"したこと→人物":"人物→したこと");
+  show("play");ask();
+}
+function ask(){
+  var q=qs[idx];
+  $("prog").textContent=(idx+1)+" / "+qs.length;
+  $("bar").style.width=(idx/qs.length*100)+"%";
+  if(dir){$("stem").innerHTML='<div class="deed">'+q.d+'</div>';$("qt").textContent="これをしたのは、だれ？"}
+  else{$("stem").innerHTML='<div class="who">'+nm(q)+'</div>';$("qt").textContent="この人は、何をした人？"}
+  var same=shuffle(D.filter(function(d){return d.e===q.e&&d!==q}));
+  var other=shuffle(D.filter(function(d){return d.e!==q.e}));
+  var opts=shuffle(same.concat(other).slice(0,3).concat([q]));
+  $("ch").className="ch"+(dir?" nm":"");
+  $("ch").innerHTML="";
+  opts.forEach(function(o){
+    var b=document.createElement("button");b.innerHTML=dir?nm(o):o.d;
+    b.onclick=function(){answer(b,o)};$("ch").appendChild(b);
+  });
+  $("fb").classList.add("hide");$("next").classList.add("hide");
+}
+function answer(btn,o){
+  var q=qs[idx],ok=o===q;
+  var kids=$("ch").children;
+  Array.prototype.forEach.call(kids,function(b){b.disabled=true});
+  var i=0;Array.prototype.forEach.call(kids,function(b){if(b.innerHTML===(dir?nm(q):q.d))b.classList.add("ok")});
+  if(ok)score++;else{btn.classList.add("ng");miss.push(q)}
+  var fb=$("fb");fb.className="fb "+(ok?"ok":"ng");
+  fb.innerHTML="<h2>"+(ok?"⭕ せいかい！":"❌ ざんねん…")+"</h2><p><b>"+nm(q)+"</b>（"+E[q.e]+"）</p><p>"+q.d+"。</p><p>"+q.x+"</p>"+(ok?"":"<p>あなたの答え："+(dir?nm(o):o.d)+"</p>");
+  $("next").textContent=idx+1<qs.length?"つぎへ":"けっかを見る";
+  $("next").classList.remove("hide");$("next").focus();
+}
+$("next").onclick=function(){idx++;if(idx<qs.length)ask();else finish()};
+function finish(){
+  $("score").textContent=score+" / "+qs.length+" 問せいかい";
+  var r=score/qs.length;
+  $("rmsg").textContent=r===1?"全問正解！歴史はかせだね！🎉":r>=.7?"すばらしい！あと少しで全問正解！":r>=.4?"よくがんばりました。まちがえた人物を見なおそう。":"ここからが本番！何度もちょうせんしてみよう。";
+  var h="";
+  if(miss.length){h="<p><b>ふくしゅうしよう</b></p>";miss.forEach(function(q){h+='<div class="miss"><b>'+nm(q)+'</b><small>'+q.d+'</small></div>'})}
+  $("misses").innerHTML=h;$("bar").style.width="100%";show("result");
+}
+$("again").onclick=start;$("back").onclick=home;
+home();
+</script>
+</body>
+</html>
